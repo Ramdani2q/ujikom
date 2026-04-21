@@ -1,32 +1,534 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Daftar siswa</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Perpustakaan - Admin Dashboard</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Login Form */
+        .login-container {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 400px;
+            margin: 100px auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .login-container h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        .error-message {
+            color: #e53e3e;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .dashboard-header h1 {
+            color: #333;
+        }
+
+        .logout-btn, .back-to-login {
+            background: #e53e3e;
+            padding: 10px 20px;
+            width: auto;
+        }
+
+        .logout-btn:hover, .back-to-login:hover {
+            background: #c53030;
+        }
+
+        .menu-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .menu-btn {
+            width: auto;
+            padding: 10px 20px;
+            background: #48bb78;
+        }
+
+        .menu-btn:hover {
+            background: #38a169;
+        }
+
+        .menu-btn.active {
+            background: #2f855a;
+        }
+
+        /* Table Styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table th {
+            background: #f7fafc;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            margin: 0 5px;
+            width: auto;
+            font-size: 12px;
+        }
+
+        .edit-btn {
+            background: #4299e1;
+        }
+
+        .delete-btn {
+            background: #e53e3e;
+        }
+
+        .form-card {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .form-card h3 {
+            margin-bottom: 15px;
+            color: #4a5568;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .submit-btn {
+            background: #4299e1;
+            width: auto;
+            padding: 10px 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .search-box {
+            margin-bottom: 20px;
+            padding: 10px;
+            width: 100%;
+            max-width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
 </head>
-
 <body>
-  <h1>Daftar siswa</h1>
+    <div class="container">
+        <!-- Login Form -->
+        <div id="loginContainer" class="login-container">
+            <h2>Login Admin Perpustakaan</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit">Login</button>
+                <div id="loginError" class="error-message"></div>
+            </form>
+        </div>
 
-  <table class="table" id="daftar-siswa">
-    <thead>
-      <tr>
-        <th scope="col">#</th>
-        <th scope="col">Nama siswa</th>
-        <th scope="col">alamat</th>
-        <th scope="col">Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
-    </tbody>
-  </table>
+        <!-- Dashboard Admin -->
+        <div id="dashboardContainer" class="dashboard hidden">
+            <div class="dashboard-header">
+                <h1>Dashboard Admin Perpustakaan</h1>
+                <div>
+                    <button class="back-to-login" onclick="logout()">Kembali ke Login</button>
+                </div>
+            </div>
 
-</body>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="showMenu('books')">Kelola Data Buku</button>
+                <button class="menu-btn" onclick="showMenu('members')">Kelola Anggota</button>
+                <button class="menu-btn" onclick="showMenu('transactions')">Kelola Transaksi</button>
+            </div>
 
-</html>
+            <div id="booksSection" class="menu-section">
+                <div class="form-card">
+                    <h3>Tambah / Edit Buku</h3>
+                    <form id="bookForm">
+                        <input type="hidden" id="bookId">
+                        <div class="form-row">
+                            <input type="text" id="bookCode" placeholder="Kode Buku" required>
+                            <input type="text" id="bookTitle" placeholder="Judul Buku" required>
+                            <input type="text" id="bookAuthor" placeholder="Pengarang" required>
+                            <input type="number" id="bookStock" placeholder="Stok" required>
+                        </div>
+                        <button type="submit" class="submit-btn">Simpan Buku</button>
+                        <button type="button" class="submit-btn" onclick="resetBookForm()" style="background:#718096;">Batal</button>
+                    </form>
+                </div>
+                <input type="text" id="searchBook" class="search-box" placeholder="Cari buku...">
+                <table class="data-table" id="booksTable">
+                    <thead>
+                        <tr><th>Kode</th><th>Judul</th><th>Pengarang</th><th>Stok</th><th>Aksi</th></tr>
+                    </thead>
+                    <tbody id="booksList"></tbody>
+                </table>
+            </div>
+
+            <div id="membersSection" class="menu-section hidden">
+                <div class="form-card">
+                    <h3>Tambah / Edit Anggota</h3>
+                    <form id="memberForm">
+                        <input type="hidden" id="memberId">
+                        <div class="form-row">
+                            <input type="text" id="memberCode" placeholder="Kode Anggota" required>
+                            <input type="text" id="memberName" placeholder="Nama Lengkap" required>
+                            <input type="email" id="memberEmail" placeholder="Email" required>
+                            <input type="text" id="memberPhone" placeholder="No. Telepon" required>
+                        </div>
+                        <button type="submit" class="submit-btn">Simpan Anggota</button>
+                        <button type="button" class="submit-btn" onclick="resetMemberForm()" style="background:#718096;">Batal</button>
+                    </form>
+                </div>
+                <input type="text" id="searchMember" class="search-box" placeholder="Cari anggota...">
+                <table class="data-table" id="membersTable">
+                    <thead><tr><th>Kode</th><th>Nama</th><th>Email</th><th>Telepon</th><th>Aksi</th></tr></thead>
+                    <tbody id="membersList"></tbody>
+                </table>
+            </div>
+
+            <div id="transactionsSection" class="menu-section hidden">
+                <div class="form-card">
+                    <h3>Tambah Transaksi Baru</h3>
+                    <form id="transactionForm">
+                        <div class="form-row">
+                            <select id="transactionBookCode" required style="padding:10px;">
+                                <option value="">Pilih Buku</option>
+                            </select>
+                            <select id="transactionMemberCode" required style="padding:10px;">
+                                <option value="">Pilih Anggota</option>
+                            </select>
+                            <select id="transactionType" required style="padding:10px;">
+                                <option value="pinjam">Pinjam</option>
+                                <option value="kembali">Kembali</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="submit-btn">Proses Transaksi</button>
+                    </form>
+                </div>
+                <input type="text" id="searchTransaction" class="search-box" placeholder="Cari transaksi...">
+                <table class="data-table" id="transactionsTable">
+                    <thead><tr><th>ID</th><th>Kode Buku</th><th>Kode Anggota</th><th>Jenis</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+                    <tbody id="transactionsList"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCTyJmWMigFqEbf12BF9yrOVQh1yWeoIH4",
+            authDomain: "instan-cermelang.firebaseapp.com",
+            projectId: "instan-cermelang",
+            storageBucket: "instan-cermelang.firebasestorage.app",
+            messagingSenderId: "484031496322",
+            appId: "1:484031496322:web:2526caec7a1e7527dfb49b",
+            measurementId: "G-SCREWE22XP"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global Variables
+        let currentUser = null;
+
+        // Admin credentials (bisa diubah sesuai kebutuhan)
+        const ADMIN_CREDENTIALS = {
+            username: "admin",
+            password: "admin123"
+        };
+
+        // Login Function
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+                currentUser = { username };
+                document.getElementById('loginContainer').classList.add('hidden');
+                document.getElementById('dashboardContainer').classList.remove('hidden');
+                showMenu('books');
+                loadBooks();
+                loadMembers();
+                loadTransactions();
+                loadBookOptions();
+                loadMemberOptions();
+                document.getElementById('loginError').textContent = '';
+            } else {
+                document.getElementById('loginError').textContent = 'Username atau password salah!';
+            }
+        });
+
+        // Logout Function
+        function logout() {
+            currentUser = null;
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            document.getElementById('loginContainer').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Menu Navigation
+        function showMenu(menu) {
+            document.querySelectorAll('.menu-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(`${menu}Section`).classList.remove('hidden');
+            
+            if (menu === 'books') loadBooks();
+            if (menu === 'members') loadMembers();
+            if (menu === 'transactions') loadTransactions();
+        }
+
+        // CRUD Buku
+        async function loadBooks() {
+            const searchTerm = document.getElementById('searchBook')?.value.toLowerCase() || '';
+            const snapshot = await db.collection('books').orderBy('code').get();
+            const booksList = document.getElementById('booksList');
+            booksList.innerHTML = '';
+            snapshot.forEach(doc => {
+                const book = { id: doc.id, ...doc.data() };
+                if (searchTerm && !book.title.toLowerCase().includes(searchTerm) && !book.code.toLowerCase().includes(searchTerm)) {
+                    return;
+                }
+                const row = booksList.insertRow();
+                row.insertCell(0).textContent = book.code;
+                row.insertCell(1).textContent = book.title;
+                row.insertCell(2).textContent = book.author;
+                row.insertCell(3).textContent = book.stock;
+                const actionCell = row.insertCell(4);
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'action-btn edit-btn';
+                editBtn.onclick = () => editBook(book.id, book);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'action-btn delete-btn';
+                deleteBtn.onclick = () => deleteBook(book.id);
+                actionCell.appendChild(editBtn);
+                actionCell.appendChild(deleteBtn);
+            });
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('bookId').value;
+            const bookData = {
+                code: document.getElementById('bookCode').value,
+                title: document.getElementById('bookTitle').value,
+                author: document.getElementById('bookAuthor').value,
+                stock: parseInt(document.getElementById('bookStock').value)
+            };
+            
+            if (id) {
+                await db.collection('books').doc(id).update(bookData);
+            } else {
+                await db.collection('books').add(bookData);
+            }
+            resetBookForm();
+            loadBooks();
+            loadBookOptions();
+        });
+
+        function editBook(id, book) {
+            document.getElementById('bookId').value = id;
+            document.getElementById('bookCode').value = book.code;
+            document.getElementById('bookTitle').value = book.title;
+            document.getElementById('bookAuthor').value = book.author;
+            document.getElementById('bookStock').value = book.stock;
+        }
+
+        async function deleteBook(id) {
+            if (confirm('Yakin ingin menghapus buku ini?')) {
+                await db.collection('books').doc(id).delete();
+                loadBooks();
+                loadBookOptions();
+            }
+        }
+
+        function resetBookForm() {
+            document.getElementById('bookId').value = '';
+            document.getElementById('bookForm').reset();
+        }
+
+        // CRUD Anggota
+        async function loadMembers() {
+            const searchTerm = document.getElementById('searchMember')?.value.toLowerCase() || '';
+            const snapshot = await db.collection('members').orderBy('code').get();
+            const membersList = document.getElementById('membersList');
+            membersList.innerHTML = '';
+            snapshot.forEach(doc => {
+                const member = { id: doc.id, ...doc.data() };
+                if (searchTerm && !member.name.toLowerCase().includes(searchTerm) && !member.code.toLowerCase().includes(searchTerm)) {
+                    return;
+                }
+                const row = membersList.insertRow();
+                row.insertCell(0).textContent = member.code;
+                row.insertCell(1).textContent = member.name;
+                row.insertCell(2).textContent = member.email;
+                row.insertCell(3).textContent = member.phone;
+                const actionCell = row.insertCell(4);
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'action-btn edit-btn';
+                editBtn.onclick = () => editMember(member.id, member);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'action-btn delete-btn';
+                deleteBtn.onclick = () => deleteMember(member.id);
+                actionCell.appendChild(editBtn);
+                actionCell.appendChild(deleteBtn);
+            });
+        }
+
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('memberId').value;
+            const memberData = {
+                code: document.getElementById('memberCode').value,
+                name: document.getElementById('memberName').value,
+                email: document.getElementById('memberEmail').value,
+                phone: document.getElementById('memberPhone').value
+            };
+            
+            if (id) {
+                await db.collection('members').doc(id).update(memberData);
+            } else {
+                await db.collection('members').add(memberData);
+            }
+            resetMemberForm();
+            loadMembers();
+            loadMemberOptions();
+        });
+
+        function editMember(id, member) {
+            document.getElementById('memberId').value = id;
+            document.getElementById('memberCode').value = member.code;
+            document.getElementById('memberName').value = member.name;
+            document.getElementById('memberEmail').value = member.email;
+            document.getElementById('memberPhone').value = member.phone;
+        }
+
+        async function deleteMember(id) {
+            if (confirm('Yakin ingin menghapus anggota ini?')) {
+                await db.collection('members').doc(id).delete();
+                loadMembers();
+                loadMemberOptions();
+            }
+        }
+
+        function resetMemberForm() {
+            document.getElementById('memberId').value = '';
+            document.getElementById('memberForm').reset();
+        }
+
+        // CRUD Transaksi
+        async function loadTransactions() {
+            const searchTerm = document.getElementById('searchTransaction')?.value.toLowerCase() || '';
+            const snapshot = awa
